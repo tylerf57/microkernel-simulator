@@ -1,0 +1,94 @@
+MEASUREMENT SPECIFICATION
+
+Units and timing
+All addresses and capacities are in 32-bit integers, not bytes. Pages contain
+1,024 integers; physical memory contains 128 pages (131,072 integers).
+Each cache uses ceil(entries * line_size / 100) cycles per lookup, minimum 1.
+Rounding upward is an explicit interpretation of the assignment's heuristic.
+Each load/store and each lower-level line lookup is charged once, hit or miss.
+Lower levels also charge their own accesses; a miss is not a second lookup in
+the same cache. Dirty evictions and final flush writes are charged downstream.
+Main memory costs 200 cycles per complete line read or write, independent of
+line length. A successful TLB refill costs another 200 cycles, charged ONLY to
+Hardware.tlbCycles, not again to Memory. TLB hits cost zero. Invalid unmapped
+addresses do not incur refill cycles. Experiments contain no invalid accesses.
+Total cycles = L1 + L2 + L3 + TLB refill + main-memory cycles.
+No CPU instruction, OS bookkeeping, disk, or wall-clock execution cost is modeled.
+
+Cache behavior
+Preserved from Part 4: write-back, write-allocate, cascading writeback and clear
+on remap. A whole-line store miss still fetches the old line before overwriting
+it, matching the original implementation; that read is charged. FIFO is the
+original per-set round-robin policy, unaffected by hits. LRU updates recency on
+hits and fills, uses invalid slots first, then evicts the least recently used.
+All hierarchy levels share one line size. L2 and/or L3 can be omitted by setting
+entries to zero; L1 is retained. No cache coherence or inclusive-cache protocol
+is added. The original conservative switch flush is kept, not optimized away.
+
+Transistor accounting
+Let E=entries, W=ways, S=E/W sets, L=integers per line,
+b(n)=ceil(log2(n)), with b(1)=0, and T=32-log2(L).
+Cache storage bits = E*(32*L + T + 2) + replacement_bits.
+The 2 bits per line are valid and dirty. Full line-address tags are retained,
+matching the code's full base-address comparison; set-index bits are NOT removed.
+FIFO replacement_bits = S*b(W); LRU replacement_bits = E*b(W).
+LRU uses an equivalent hardware rank representation; Java timestamps are a
+simulation convenience, not 64-bit counters counted as chip storage.
+Cache transistors = 6*storage_bits + 3*T*W.
+Comparator model: one selected set feeds W parallel tag comparators. A direct
+mapped cache has one comparator, a fully associative cache has E. Comparators
+are not replicated per set. Excludes muxes/decoders/control gates and wiring.
+
+TLB is fully associative, FIFO, and stores 22-bit virtual page numbers,
+7-bit physical frame numbers, and 1 valid bit per entry.
+TLB transistors = 6*(N*(22+7+1)+b(N)) + 3*22*N.
+Memory transistors = 6*32*131072 = 25,165,824 (fixed for all configurations).
+Design transistors = L1 + L2 + L3 + TLB; total transistors adds main memory.
+Both totals are supplied so the large fixed memory cost does not obscure the
+cost of design changes. Mapping-table/OS storage, disk, CPU logic, and software
+diagnostic counters are outside this architectural memory cost model.
+
+Workloads and repeatability
+Eight combinations: ascending or pseudorandom; small (256 integers) or large
+(16,384 integers); short (2,048 references) or long (32,768 references).
+Ascending visits i % working_set; random uses java.util.Random.nextInt(size).
+Seeds 412 through 419 follow the nested order pattern, size, duration, with
+ascending/small/short first. Every fourth reference (index % 4 == 0) writes
+index+1; all other references read and check the expected value. Thus every
+workload has 25% writes and 75% reads. Allocation, trace construction and
+reference-model maintenance are not simulated memory accesses.
+Each workload runs independently from cold, zeroed hardware. Then all eight
+run together on fresh hardware, each with disjoint physical pages and its own
+mapping. Together they issue 139,264 references and occupy 68 physical pages.
+The same trace and final values are used across all configurations and modes.
+After measured execution, all dirty lines are drained and that cost is included.
+Every working-set cell is then checked in physical memory; those verification
+reads are excluded from counters. No correctness failure is ignored.
+
+Quantum and scheduling
+The experiment harness calls the actual Hardware/Cache/Memory subsystem using
+a deterministic round-robin dispatcher. Quantum is simulated memory cycles,
+NOT milliseconds and NOT a number of references. The original kernel's real
+wall-clock timer remains unchanged; its behavior is covered by regression tests.
+A reference is indivisible: a slice ends after the first operation reaching or
+exceeding the budget, or on workload completion. max_slice_cycles records actual
+slice cost. Remap/flush time lies outside the slice budget but inside total time.
+A process switch calls Hardware.remap, flushing caches and invalidating the TLB.
+A lone runnable process retains mappings and caches at quantum boundaries.
+Dispatches count mapping activations (including the first), not timer ticks.
+A larger quantum permits longer uninterrupted service and potentially longer
+waits for other runnable jobs; these memory-only simulations cannot predict
+real interactive latency. max_slice_cycles is not a full response-time bound.
+
+Comparisons and limits
+C01 is the unchanged default geometry. C02-C15 isolate specific alternatives;
+C08/C09 hold data capacities fixed while changing line lengths. C16 combines
+changes and cannot isolate their individual effects. FIFO and LRU are compared
+at identical geometry in C01/C10. Q=5,000/20,000/80,000 contrasts responsiveness
+and switch costs. Independent sum is the sum of the eight isolated runs; mixed
+runs execute the same references but interleave them.
+One fixed seed per random workload is used. Results are exact for those traces,
+not confidence intervals or claims of general superiority. No host elapsed-time
+measurements are used. Hardware layout effects, memory bandwidth contention,
+TLB page-walk depth and instruction caches are not modeled. The cache-size
+latency heuristic is deliberately the assignment's simplified cost model.
