@@ -1,0 +1,69 @@
+$ MicrokernelTests 
+PASS bounded queue preserves FIFO and refuses overflow
+PASS round robin wraps, skips blocked PCBs, and handles deleted PID
+PASS early delivery cannot lose an inbox wakeup
+PASS early drain cannot lose an outbox wakeup
+PASS emergency reschedule bypasses full queues; exchange wakes both sides
+PASS idle runs only when no ordinary process is runnable
+PASS real timer rotates CPU workers fairly; only one user executes
+PASS capacity-one messaging delivers 300 messages in order and exits
+Hello World 1
+Hello World 2
+Goodbye World 1
+Hello World 3
+Hello World 4
+Goodbye World 2
+Hello World 5
+Goodbye World 3
+Goodbye World 4
+Goodbye World 5
+PASS Init creates programs and all greeting output is consumed
+All 9 tests passed.
+
+$ Part3Tests 
+PASS disk GetSize, multiple distinct blocks, first/last boundaries, and overwrite
+PASS disk rejects out-of-range and malformed requests without corrupting data
+PASS RandomAccessFile offsets and persistence after service/kernel restart
+PASS create/list/rewrite/read/remove lifecycle and required listing metadata
+PASS absolute/relative paths, repeated slash, dot, dot-dot, and root boundary
+PASS all filesystem error replies preserve data and failed cd preserves cwd
+PASS invalid paths/payloads and unknown operations receive errors
+PASS zero/partial/exact/multi-block file sizes and defensive byte copies
+PASS different live client PIDs retain independent working directories
+PASS empty listing terminates, mutations are silent, and long listing survives backpressure
+PASS removing an empty current directory resets that client to root
+PASS disk writes snapshot caller data and returned blocks do not alias storage
+All 12 Part 3 tests passed (queue capacity 2).
+
+$ Part4Tests 
+PASS memory transfers full lines, validates bounds, and copies arrays
+PASS L1 fully associative round robin ignores hits when choosing victims
+PASS L2 has independent two-way round robin groups
+PASS L3 direct mapping replaces only the conflicting index
+PASS dirty eviction and flush propagate through all three caches
+PASS TLB translates offsets, replaces round robin, and remap invalidates
+PASS allocations retain noncontiguous pages; failure is atomic; free is exact
+PASS full memory is recoverable after exit and address overflow is rejected
+PASS allocation replies handle exhaustion and preserve unrelated messages at capacity one
+Process 2 terminated: Unmapped virtual address -1
+Process 3 terminated: Unmapped virtual address 2048
+Process 4 terminated: Unmapped virtual address 0
+PASS negative, upper-bound, and freed reads terminate only their callers
+Process 6 terminated: Unmapped virtual address 4096
+Worker 2: verified 61,440 memory operations; explicit free passed.
+Worker 3: verified 61,440 memory operations; explicit free passed.
+Worker 4: verified 61,440 memory operations; explicit free passed.
+Worker 1: verified 61,440 memory operations; explicit free passed.
+All processes exited; allocated physical pages: 0
+PART 4 DEMO PASSED: isolation, cache/TLB stress, fault termination, and reclamation.
+PASS four real workers plus an out-of-bounds process preserve isolation and free all pages
+Part 4: 11 tests passed.
+
+$ Part5Tests 
+PASS: 11 Part 5 checks (FIFO)
+
+$ Part5Tests -Dmk.policy=LRU
+PASS: 11 Part 5 checks (LRU)
+
+PASS: 144 runs; component totals, refill charges, memory charges, and cross-configuration checksums verified.
+All runs verify reads and final physical working-set contents.

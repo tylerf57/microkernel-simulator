@@ -1,0 +1,7 @@
+openjdk version "25.0.2" 2026-01-20
+OpenJDK Runtime Environment (build 25.0.2+10-69)
+OpenJDK 64-Bit Server VM (build 25.0.2+10-69, mixed mode, sharing)
+
+Java source target: 11
+Python: 3.9.6 (default, Aug  8 2025, 19:06:38) 
+[Clang 17.0.0 (clang-1700.3.19.1)]
