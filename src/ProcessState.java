@@ -1,0 +1,3 @@
+public enum ProcessState {
+    RUNNABLE, RUNNING, INBOX_EMPTY, OUTBOX_FULL, QUANTUM_EXPIRED
+}
